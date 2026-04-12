@@ -15,8 +15,8 @@ app = Flask(__name__)
 # CONFIG
 # ==============================
 
-DATASET_1 = "Final_Augmented_dataset_Diseases_and_Symptoms.csv"
 DATASET_2 = "symptom_based_medicine_recommendation_dataset.csv"
+SEVERITY_DATASET = "Symptom-severity.csv"
 
 MODEL_PATH = "model.pkl"
 MLB_PATH = "mlb.pkl"
@@ -45,19 +45,10 @@ def load_data():
     y_data = []
     medicine_map = {}
 
-    # Dataset 1
-    df1 = pd.read_csv(DATASET_1)
-    df1.columns = [clean_text(col) for col in df1.columns]
-
-    symptom_cols = df1.columns[1:]
-
-    for _, row in df1.iterrows():
-        symptoms = [clean_text(col) for col in symptom_cols if row[col] == 1]
-        disease = clean_text(row[df1.columns[0]])
-
-        if disease in VALID_DISEASES:
-            X_data.append(symptoms)
-            y_data.append(disease)
+    # Load severity
+    severity_df = pd.read_csv(SEVERITY_DATASET)
+    severity_df.columns = [clean_text(col) for col in severity_df.columns]
+    severity_map = dict(zip(severity_df['symptom'], severity_df['weight']))
 
     # Dataset 2
     df2 = pd.read_csv(DATASET_2)
@@ -81,7 +72,7 @@ def load_data():
             if "medicine" in df2.columns:
                 medicine_map[disease] = row["medicine"]
 
-    return X_data, y_data, medicine_map
+    return X_data, y_data, medicine_map, severity_map
 
 # ==============================
 # TRAIN MODEL
@@ -90,7 +81,7 @@ def load_data():
 def train_model():
     print("🔄 Training final model...")
 
-    X_data, y_data, medicine_map = load_data()
+    X_data, y_data, medicine_map, severity_map = load_data()
 
     mlb = MultiLabelBinarizer()
     X = mlb.fit_transform(X_data).astype(np.int8)
@@ -120,20 +111,22 @@ def train_model():
     pickle.dump(mlb, open(MLB_PATH, "wb"))
     pickle.dump(medicine_map, open(MED_PATH, "wb"))
     pickle.dump(disease_map, open(MAP_PATH, "wb"))
+    pickle.dump(severity_map, open("severity.pkl", "wb"))
 
-    return model, mlb, medicine_map, disease_map
+    return model, mlb, medicine_map, disease_map, severity_map
 
 # ==============================
 # LOAD OR TRAIN
 # ==============================
 
-if all(os.path.exists(p) for p in [MODEL_PATH, MLB_PATH, MED_PATH, MAP_PATH]):
+if all(os.path.exists(p) for p in [MODEL_PATH, MLB_PATH, MED_PATH, MAP_PATH, "severity.pkl"]):
     model = pickle.load(open(MODEL_PATH, "rb"))
     mlb = pickle.load(open(MLB_PATH, "rb"))
     medicine_map = pickle.load(open(MED_PATH, "rb"))
     disease_map = pickle.load(open(MAP_PATH, "rb"))
+    severity_map = pickle.load(open("severity.pkl", "rb"))
 else:
-    model, mlb, medicine_map, disease_map = train_model()
+    model, mlb, medicine_map, disease_map, severity_map = train_model()
 
 # ==============================
 # PREDICTION (FINAL FIXED)
@@ -158,12 +151,14 @@ def predict(symptoms_text):
         prob = float(probs[i])
 
         disease_symptoms = disease_map.get(disease, set())
-        match = len(set(symptoms) & disease_symptoms)
+        matched_symptoms = set(symptoms) & disease_symptoms
+        match_score = sum(severity_map.get(s, 1) for s in matched_symptoms)
 
-        match_ratio = match / len(symptoms)
+        total_input_severity = sum(severity_map.get(s, 1) for s in symptoms)
+        match_ratio = match_score / total_input_severity if total_input_severity > 0 else 0
 
         # 🔥 FINAL STRICT FILTER (fix migraine + noise)
-        if match < 2 or match_ratio < 0.4:
+        if match_score < 2 or match_ratio < 0.1:
             continue
 
         # Balanced score
