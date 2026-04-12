@@ -1,78 +1,202 @@
 from flask import Flask, render_template, request
-import re
-from sklearn.tree import DecisionTreeClassifier
-from sklearn.preprocessing import MultiLabelBinarizer
+import pandas as pd
 import numpy as np
+import re
+import pickle
+import os
+
+from sklearn.preprocessing import MultiLabelBinarizer
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.model_selection import train_test_split
 
 app = Flask(__name__)
 
-# Machine learning setup: small realistic dataset and training
-SYMPTOMS = [
-    'fever', 'cough', 'sore throat', 'body ache', 'fatigue',
-    'sneezing', 'runny nose', 'stuffy nose', 'itchy eyes', 'rash',
-    'headache', 'nausea', 'sensitivity to light', 'vomiting',
-    'diarrhea', 'stomach pain'
+# ==============================
+# CONFIG
+# ==============================
+
+DATASET_1 = "Final_Augmented_dataset_Diseases_and_Symptoms.csv"
+DATASET_2 = "symptom_based_medicine_recommendation_dataset.csv"
+
+MODEL_PATH = "model.pkl"
+MLB_PATH = "mlb.pkl"
+MED_PATH = "medicine.pkl"
+MAP_PATH = "disease_map.pkl"
+
+VALID_DISEASES = [
+    "influenza", "common cold", "migraine", "malaria",
+    "pneumonia", "diabetes", "hypertension",
+    "asthma", "food poisoning", "allergy"
 ]
 
-# Small training set: list of ₹symptom lists mapped to disease labels
-TRAIN_X = [
-    ['fever', 'cough', 'sore throat', 'body ache', 'fatigue'],            # flu
-    ['sneezing', 'runny nose', 'stuffy nose', 'sore throat'],            # common cold
-    ['itchy eyes', 'sneezing', 'runny nose', 'rash'],                    # allergy
-    ['headache', 'nausea', 'sensitivity to light', 'vomiting'],         # migraine
-    ['nausea', 'vomiting', 'diarrhea', 'stomach pain'],                 # food poisoning
-    ['fever', 'nausea', 'vomiting', 'stomach pain'],                    # food poisoning (variant)
-    ['headache', 'sensitivity to light', 'nausea'],                     # migraine (variant)
-    ['sneezing', 'itchy eyes'],                                         # allergy (milder)
-]
-TRAIN_Y = [
-    'flu', 'common cold', 'allergy', 'migraine', 'food poisoning', 'food poisoning', 'migraine', 'allergy'
-]
+# ==============================
+# CLEAN TEXT
+# ==============================
 
-# Binarize symptom lists into fixed feature vectors
-mlb = MultiLabelBinarizer(classes=SYMPTOMS)
-X_train = mlb.fit_transform(TRAIN_X)
+def clean_text(text):
+    return str(text).strip().lower().replace("_", " ")
 
-# Train a Decision Tree classifier
-clf = DecisionTreeClassifier(random_state=42)
-clf.fit(X_train, TRAIN_Y)
+# ==============================
+# LOAD DATA
+# ==============================
 
+def load_data():
+    X_data = []
+    y_data = []
+    medicine_map = {}
 
-def predict_disease(symptoms_list):
-    """Predict disease from a list of symptom strings.
+    # Dataset 1
+    df1 = pd.read_csv(DATASET_1)
+    df1.columns = [clean_text(col) for col in df1.columns]
 
-    Returns (predicted_label, probability)
-    """
-    # Normalize input
-    processed = [s.strip().lower() for s in symptoms_list if s and s.strip()]
-    # Transform to binary feature vector using the same MultiLabelBinarizer
-    X_vec = mlb.transform([processed])
+    symptom_cols = df1.columns[1:]
 
-    # Get probabilities and prediction
-    if hasattr(clf, 'predict_proba'):
-        proba = clf.predict_proba(X_vec)[0]
-        idx = int(np.argmax(proba))
-        return clf.classes_[idx].capitalize(), float(proba[idx])
-    else:
-        pred = clf.predict(X_vec)[0]
-        return pred.capitalize(), 1.0
+    for _, row in df1.iterrows():
+        symptoms = [clean_text(col) for col in symptom_cols if row[col] == 1]
+        disease = clean_text(row[df1.columns[0]])
 
+        if disease in VALID_DISEASES:
+            X_data.append(symptoms)
+            y_data.append(disease)
 
-@app.route('/')
-def index():
-    return render_template('index.html')
+    # Dataset 2
+    df2 = pd.read_csv(DATASET_2)
+    df2.columns = [clean_text(col) for col in df2.columns]
 
+    symptom_cols = [col for col in df2.columns if "symptom" in col]
 
-@app.route('/predict', methods=['POST'])
-def predict():
-    # Read raw text and split into a list of symptoms (comma/semicolon/newline separated)
-    symptoms_text = request.form.get('symptoms', '')
-    symptoms_list = [s.strip() for s in re.split(r'[,;\n]+', symptoms_text) if s.strip()]
+    for _, row in df2.iterrows():
+        symptoms = [clean_text(row[col]) for col in symptom_cols if str(row[col]) != "nan"]
+        disease = clean_text(row["disease"])
 
-    disease, probability = predict_disease(symptoms_list)
-    # Pass probability (0-1) to template; round for display
-    return render_template('result.html', symptoms=symptoms_text, disease=disease, probability=round(probability, 3))
+        if "allergy" in disease:
+            disease = "allergy"
+        if "gastroenteritis" in disease:
+            disease = "food poisoning"
 
+        if disease in VALID_DISEASES:
+            X_data.append(symptoms)
+            y_data.append(disease)
 
-if __name__ == '__main__':
+            if "medicine" in df2.columns:
+                medicine_map[disease] = row["medicine"]
+
+    return X_data, y_data, medicine_map
+
+# ==============================
+# TRAIN MODEL
+# ==============================
+
+def train_model():
+    print("🔄 Training final model...")
+
+    X_data, y_data, medicine_map = load_data()
+
+    mlb = MultiLabelBinarizer()
+    X = mlb.fit_transform(X_data).astype(np.int8)
+
+    X_train, X_test, y_train, y_test = train_test_split(
+        X, y_data, test_size=0.2, random_state=42
+    )
+
+    model = RandomForestClassifier(
+        n_estimators=100,
+        max_depth=20,
+        random_state=42,
+        n_jobs=-1
+    )
+
+    model.fit(X_train, y_train)
+
+    print("✅ Accuracy:", model.score(X_test, y_test))
+
+    # Disease map
+    disease_map = {}
+    for symptoms, disease in zip(X_data, y_data):
+        disease_map.setdefault(disease, set()).update(symptoms)
+
+    # Save
+    pickle.dump(model, open(MODEL_PATH, "wb"))
+    pickle.dump(mlb, open(MLB_PATH, "wb"))
+    pickle.dump(medicine_map, open(MED_PATH, "wb"))
+    pickle.dump(disease_map, open(MAP_PATH, "wb"))
+
+    return model, mlb, medicine_map, disease_map
+
+# ==============================
+# LOAD OR TRAIN
+# ==============================
+
+if all(os.path.exists(p) for p in [MODEL_PATH, MLB_PATH, MED_PATH, MAP_PATH]):
+    model = pickle.load(open(MODEL_PATH, "rb"))
+    mlb = pickle.load(open(MLB_PATH, "rb"))
+    medicine_map = pickle.load(open(MED_PATH, "rb"))
+    disease_map = pickle.load(open(MAP_PATH, "rb"))
+else:
+    model, mlb, medicine_map, disease_map = train_model()
+
+# ==============================
+# PREDICTION (FINAL FIXED)
+# ==============================
+
+def predict(symptoms_text):
+    symptoms = [clean_text(s) for s in re.split(r'[,;\n]+', symptoms_text)]
+
+    known = set(mlb.classes_)
+    symptoms = [s for s in symptoms if s in known]
+
+    if not symptoms:
+        return [{"disease": "Invalid symptoms", "probability": 0}]
+
+    X_input = mlb.transform([symptoms])
+    probs = model.predict_proba(X_input)[0]
+
+    results = []
+
+    for i in np.argsort(probs)[::-1]:
+        disease = model.classes_[i]
+        prob = float(probs[i])
+
+        disease_symptoms = disease_map.get(disease, set())
+        match = len(set(symptoms) & disease_symptoms)
+
+        match_ratio = match / len(symptoms)
+
+        # 🔥 FINAL STRICT FILTER (fix migraine + noise)
+        if match < 2 or match_ratio < 0.4:
+            continue
+
+        # Balanced score
+        final_score = (prob * 0.7) + (match_ratio * 0.3)
+
+        results.append({
+            "disease": disease.title(),
+            "probability": round(final_score, 3),
+            "medicine": medicine_map.get(disease, "Consult doctor")
+        })
+
+    results = sorted(results, key=lambda x: x["probability"], reverse=True)
+
+    return results[:3] if results else [{"disease": "Uncertain", "probability": 0}]
+
+# ==============================
+# ROUTE
+# ==============================
+
+@app.route("/", methods=["GET", "POST"])
+def home():
+    results = None
+    symptoms = ""
+
+    if request.method == "POST":
+        symptoms = request.form.get("symptoms")
+        results = predict(symptoms)
+
+    return render_template("index.html", results=results, symptoms=symptoms)
+
+# ==============================
+# RUN
+# ==============================
+
+if __name__ == "__main__":
     app.run(debug=True)
