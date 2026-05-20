@@ -1,0 +1,124 @@
+{% extends "app_layout.html" %}
+
+{% block title %}Symptom Analysis - AI HealthCare Assist{% endblock %}
+
+{% block app_content %}
+<header class="page-hero">
+  <div>
+    <div class="eyebrow">Symptom Analysis</div>
+    <h1>Analyze symptoms with layered model review</h1>
+    <p class="muted">Enter patient-reported symptoms, review the primary analyzer, compare model opinions, and inspect focused disease screens.</p>
+  </div>
+  <div class="analysis-flow" aria-label="Analysis workflow">
+    <span>Input</span>
+    <span>Primary model</span>
+    <span>Focused screens</span>
+  </div>
+</header>
+
+<div class="dashboard-grid">
+  <section class="panel">
+    <div class="panel-header">
+      <h2>Analyze symptoms</h2>
+      <p class="muted">Enter comma-separated symptoms. The primary analyzer remains unchanged, with extra models shown for comparison.</p>
+    </div>
+    <div class="panel-body">
+      <form method="POST" class="form-stack">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+        <div class="field">
+          <label for="symptoms">Patient-reported symptoms</label>
+          <textarea
+            id="symptoms"
+            name="symptoms"
+            placeholder="fever, chills, cough"
+            required
+          >{{ symptoms if symptoms else '' }}</textarea>
+        </div>
+        <button class="btn btn-primary" type="submit">Analyze symptoms</button>
+      </form>
+
+      {% if results %}
+        <div class="results" aria-live="polite">
+          <h3>Primary analyzer</h3>
+          {% for r in results %}
+            <article class="result-card">
+              <div class="result-head">
+                <strong>{{ r.disease }}</strong>
+                <span class="match">{{ r.probability }} match</span>
+              </div>
+              <div class="medicine">
+                <span>Recommended:</span>
+                <span>{{ r.medicine }}</span>
+              </div>
+            </article>
+          {% endfor %}
+        </div>
+      {% endif %}
+
+      {% if model_comparisons %}
+        <div class="model-comparison">
+          <div class="comparison-head">
+            <h3>Supporting model opinions</h3>
+            <span>{{ model_comparisons|length }} models</span>
+          </div>
+          <div class="comparison-grid">
+            {% for item in model_comparisons %}
+              <article class="model-card">
+                <span>{{ item.disease }}</span>
+                <div class="model-meta">
+                  <span>{{ item.confidence }} confidence</span>
+                  {% if item.accuracy %}
+                  {% endif %}
+                </div>
+              </article>
+            {% endfor %}
+          </div>
+        </div>
+      {% endif %}
+
+      {% if focused_screens %}
+        <div class="focused-screens">
+          <div class="comparison-head">
+            <h3>Focused disease screens</h3>
+            <span>{{ focused_screens|length }} screens</span>
+          </div>
+          <div class="screen-grid">
+            {% for screen in focused_screens %}
+              <article class="screen-card {% if screen.urgent %}urgent{% endif %}">
+                <div>
+                  <span>{{ screen.name }}</span>
+                </div>
+                <p>{{ screen.result }}</p>
+                <div class="model-meta">
+                  <span>{{ screen.score }} risk score</span>
+                </div>
+              </article>
+            {% endfor %}
+          </div>
+          <div class="notice compact">
+          </div>
+        </div>
+      {% endif %}
+    </div>
+  </section>
+
+  <aside class="panel">
+    <div class="panel-header">
+      <h3>Quick examples</h3>
+      <p class="muted">Use cases that match the current model vocabulary.</p>
+    </div>
+    <div class="panel-body">
+      <div class="notice">
+        <span>!</span>
+        <span>This tool is educational and does not provide diagnosis or treatment advice.</span>
+      </div>
+      <div class="examples">
+        <span class="example-chip">increased thirst, weight loss, blurred vision</span>
+        <span class="example-chip">chest pain, sweating, dizziness, nausea, shortness of breath</span>
+        <span class="example-chip">chills, fatigue, shortness of breath, fever</span>
+        <span class="example-chip">runny nose, mild fever, nasal congestion, headache</span>
+      </div>
+    </div>
+  </aside>
+</div>
+{% endblock %}

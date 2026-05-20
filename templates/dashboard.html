@@ -1,0 +1,112 @@
+{% extends "app_layout.html" %}
+
+{% block title %}Dashboard - AI HealthCare Assist{% endblock %}
+
+{% block app_content %}
+
+<header class="page-hero">
+  <div>
+    <div class="eyebrow">Protected dashboard</div>
+    <h1>Healthcare model workspace</h1>
+    <p class="muted">
+      Monitor the analyzer, jump into symptom testing,
+      and keep the clinical safety guidance visible
+      as a first-class page.
+    </p>
+  </div>
+
+  <div class="status-pill">
+    Model online
+  </div>
+</header>
+
+<section class="metrics" aria-label="Application summary">
+
+  <div class="metric">
+    <span>Analyzer models</span>
+    <strong>3</strong>
+  </div>
+
+  <div class="metric">
+    <span>Returned matches</span>
+    <strong>Top 3</strong>
+  </div>
+
+  <div class="metric">
+    <span>Access</span>
+    <strong>Private</strong>
+  </div>
+
+</section>
+
+<section class="dashboard-home-grid">
+
+  <article class="feature-panel">
+    <span>Symptom Analysis</span>
+
+    <h2>Run a layered model review</h2>
+
+    
+
+    <a
+      class="btn btn-primary compact-btn"
+      href="{{ url_for('symptom_analysis') }}"
+    >
+      Open symptoms page
+    </a>
+  </article>
+
+  <article class="feature-panel">
+
+    <span>Clinical Disclaimer</span>
+
+    <h2>Review the safety boundaries</h2>
+
+    <p>
+      See emergency guidance, model limitations,
+      medicine safety notes, and the heart-attack proxy warning.
+    </p>
+
+    <a
+      class="btn btn-secondary compact-btn"
+      href="{{ url_for('clinical_disclaimer') }}"
+    >
+      Open disclaimer
+    </a>
+
+  </article>
+
+</section>
+
+<!-- <section class="panel dashboard-note">
+
+  <div class="panel-header">
+    <h2>Current analyzer setup</h2>
+
+    <p class="muted">
+      The application separates workflow pages while keeping
+      the same prediction engine and authentication layer.
+    </p>
+  </div>
+
+  <div class="panel-body setup-grid">
+
+    <div>
+      <strong>Primary disease model</strong>
+      <span>Random Forest disease ranking</span>
+    </div>
+
+    <div>
+      <strong>Comparison models</strong>
+      <span>Decision Tree, Logistic Regression, Naive Bayes</span>
+    </div>
+
+    <div>
+      <strong>Focused screens</strong>
+      <span>Diabetes label model and cardiac-risk symptom proxy</span>
+    </div>
+
+  </div>
+
+</section> -->
+{% endblock %}

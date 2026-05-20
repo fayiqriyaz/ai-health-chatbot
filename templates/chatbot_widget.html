@@ -1,0 +1,384 @@
+<style>
+  #health-chatbot {
+    position: fixed;
+    right: 28px;
+    bottom: 28px;
+    z-index: 3000;
+    font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  }
+
+  .chatbot-toggle {
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    border: 0;
+    background: var(--primary);
+    color: #ffffff;
+    cursor: pointer;
+    box-shadow: 0 18px 36px rgba(15, 118, 110, 0.32);
+    display: grid;
+    place-items: center;
+    font-size: 1rem;
+    font-weight: 900;
+    letter-spacing: 0;
+    transition: transform 0.18s ease, background 0.18s ease;
+  }
+
+  .chatbot-toggle:hover {
+    transform: translateY(-2px);
+    background: var(--primary-dark);
+  }
+
+  .chatbot-window {
+    width: 430px;
+    max-width: calc(100vw - 32px);
+    max-height: calc(100vh - 126px);
+    margin-bottom: 16px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    border-radius: var(--radius);
+    background: #ffffff;
+    border: 1px solid var(--line);
+    box-shadow: 0 28px 70px rgba(15, 23, 42, 0.24);
+  }
+
+  .hidden {
+    display: none;
+  }
+
+  .chatbot-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    background: var(--primary);
+    color: #ffffff;
+    padding: 18px 20px;
+  }
+
+  .chatbot-title {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+  }
+
+  .chatbot-title strong {
+    font-size: 1.02rem;
+  }
+
+  .chatbot-title span {
+    color: rgba(255, 255, 255, 0.86);
+    font-size: 0.82rem;
+    line-height: 1.35;
+  }
+
+  .chatbot-close {
+    width: 38px;
+    height: 38px;
+    flex: 0 0 auto;
+    border: 0;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.16);
+    color: #ffffff;
+    cursor: pointer;
+    font-size: 1.15rem;
+  }
+
+  .chatbot-body {
+    min-height: 360px;
+    max-height: min(430px, calc(100vh - 260px));
+    padding: 18px;
+    overflow-y: auto;
+    background: #f0fdfa;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .chatbot-message {
+    max-width: 88%;
+    padding: 12px 14px;
+    border-radius: var(--radius);
+    line-height: 1.5;
+    font-size: 0.94rem;
+    white-space: pre-wrap;
+  }
+
+  .chatbot-message p {
+    margin: 0;
+  }
+
+  .chatbot-message.bot {
+    background: #ffffff;
+    color: #134e4a;
+    align-self: flex-start;
+    border: 1px solid #ccfbf1;
+  }
+
+  .chatbot-message.user {
+    background: var(--primary);
+    color: #ffffff;
+    align-self: flex-end;
+  }
+
+  .chatbot-disclaimer {
+    display: block;
+    margin-top: 10px;
+    color: #64748b;
+    font-size: 0.78rem;
+    line-height: 1.45;
+  }
+
+  .chatbot-form {
+    display: flex;
+    gap: 10px;
+    padding: 14px;
+    background: #ffffff;
+    border-top: 1px solid var(--line);
+  }
+
+  .chatbot-input {
+    flex: 1;
+    min-width: 0;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius);
+    padding: 12px 13px;
+    font-size: 0.94rem;
+  }
+
+  .chatbot-input:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 4px rgba(15, 118, 110, 0.12);
+  }
+
+  .chatbot-send {
+    min-width: 78px;
+    border: 0;
+    border-radius: var(--radius);
+    padding: 0 16px;
+    background: var(--primary);
+    color: #ffffff;
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  .chatbot-send:disabled {
+    cursor: wait;
+    opacity: 0.72;
+  }
+
+  .chatbot-typing {
+    width: fit-content;
+    padding: 11px 13px;
+    border-radius: var(--radius);
+    background: #ffffff;
+    border: 1px solid #ccfbf1;
+    display: inline-flex;
+    gap: 6px;
+  }
+
+  .chatbot-typing span {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--primary);
+    animation: chatbot-bounce 1.2s infinite ease-in-out;
+  }
+
+  .chatbot-typing span:nth-child(2) {
+    animation-delay: 0.14s;
+  }
+
+  .chatbot-typing span:nth-child(3) {
+    animation-delay: 0.28s;
+  }
+
+  @keyframes chatbot-bounce {
+    0%, 60%, 100% {
+      transform: translateY(0);
+    }
+
+    30% {
+      transform: translateY(-4px);
+    }
+  }
+
+  @media (max-width: 620px) {
+    #health-chatbot {
+      right: 14px;
+      bottom: 14px;
+      left: 14px;
+    }
+
+    .chatbot-window {
+      width: 100%;
+      max-width: none;
+      max-height: calc(100vh - 106px);
+    }
+
+    .chatbot-body {
+      min-height: 310px;
+      max-height: calc(100vh - 246px);
+    }
+
+    .chatbot-toggle {
+      width: 64px;
+      height: 64px;
+      margin-left: auto;
+    }
+  }
+</style>
+
+<div id="health-chatbot">
+  <div id="chatbot-window" class="chatbot-window hidden" aria-live="polite">
+    <div class="chatbot-header">
+      <div class="chatbot-title">
+        <strong>Health Assistant</strong>
+        <span>General health guidance only. Not a doctor.</span>
+      </div>
+
+      <button id="chatbot-close" class="chatbot-close" type="button" aria-label="Close chatbot">
+        &times;
+      </button>
+    </div>
+
+    <div id="chatbot-body" class="chatbot-body">
+      <div class="chatbot-message bot">
+        <p>I can help with symptoms, diet suggestions, medication precautions, and general wellness questions.</p>
+        <span class="chatbot-disclaimer">Always consult a qualified healthcare professional for diagnosis or treatment.</span>
+      </div>
+    </div>
+
+    <form id="chatbot-form" class="chatbot-form">
+      <input
+        id="chatbot-input"
+        class="chatbot-input"
+        type="text"
+        placeholder="Type your health question..."
+        autocomplete="off"
+      >
+
+      <button id="chatbot-send" type="submit" class="chatbot-send">
+        Send
+      </button>
+    </form>
+  </div>
+
+  <button id="chatbot-toggle" class="chatbot-toggle" type="button" aria-label="Open health assistant">
+    AI
+  </button>
+</div>
+
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    const toggleButton = document.getElementById("chatbot-toggle");
+    const closeButton = document.getElementById("chatbot-close");
+    const windowEl = document.getElementById("chatbot-window");
+    const form = document.getElementById("chatbot-form");
+    const input = document.getElementById("chatbot-input");
+    const body = document.getElementById("chatbot-body");
+    const sendButton = document.getElementById("chatbot-send");
+
+    if (!toggleButton || !closeButton || !windowEl || !form || !input || !body || !sendButton) {
+      return;
+    }
+
+    function scrollToBottom() {
+      requestAnimationFrame(function () {
+        body.scrollTop = body.scrollHeight;
+      });
+    }
+
+    function addMessage(text, type) {
+      const message = document.createElement("div");
+      const paragraph = document.createElement("p");
+
+      message.className = `chatbot-message ${type}`;
+      paragraph.textContent = text;
+      message.appendChild(paragraph);
+      body.appendChild(message);
+      scrollToBottom();
+    }
+
+    function showTyping() {
+      const typing = document.createElement("div");
+
+      typing.className = "chatbot-typing";
+      typing.id = "chatbot-typing";
+      typing.innerHTML = "<span></span><span></span><span></span>";
+      body.appendChild(typing);
+      scrollToBottom();
+
+      return typing;
+    }
+
+    function openChat() {
+      windowEl.classList.remove("hidden");
+      toggleButton.setAttribute("aria-label", "Close health assistant");
+      input.focus();
+      scrollToBottom();
+    }
+
+    function closeChat() {
+      windowEl.classList.add("hidden");
+      toggleButton.setAttribute("aria-label", "Open health assistant");
+    }
+
+    toggleButton.addEventListener("click", function () {
+      if (windowEl.classList.contains("hidden")) {
+        openChat();
+      } else {
+        closeChat();
+      }
+    });
+
+    closeButton.addEventListener("click", closeChat);
+
+    form.addEventListener("submit", async function (event) {
+      event.preventDefault();
+
+      const text = input.value.trim();
+
+      if (!text) {
+        return;
+      }
+
+      addMessage(text, "user");
+      input.value = "";
+      input.disabled = true;
+      sendButton.disabled = true;
+
+      const typing = showTyping();
+
+      try {
+        const response = await fetch("{{ url_for('chatbot_api') }}", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            message: text
+          })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(data.reply || "Request failed");
+        }
+
+        addMessage(data.reply || "Sorry, I could not answer that right now.", "bot");
+      } catch (error) {
+        addMessage("There was a problem connecting to the assistant. Please try again.", "bot");
+      } finally {
+        typing.remove();
+        input.disabled = false;
+        sendButton.disabled = false;
+        input.focus();
+      }
+    });
+  });
+</script>

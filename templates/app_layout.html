@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+
+{% block body %}
+<div class="app-page">
+  <header class="app-nav">
+    <a class="brand-mark app-brand" href="{{ url_for('dashboard') }}">
+      <span class="mark-icon">+</span>
+      <span>AI HealthCare Assist</span>
+    </a>
+
+    <nav class="top-nav" aria-label="Primary navigation">
+      <a class="top-nav-link {% if active_page == 'dashboard' %}active{% endif %}" href="{{ url_for('dashboard') }}">Dashboard</a>
+      <a class="top-nav-link {% if active_page == 'symptom_analysis' %}active{% endif %}" href="{{ url_for('symptom_analysis') }}">Symptoms</a>
+      <a class="top-nav-link {% if active_page == 'clinical_disclaimer' %}active{% endif %}" href="{{ url_for('clinical_disclaimer') }}">Clinical Disclaimer</a>
+    </nav>
+
+    <div class="nav-user">
+      <div>
+        <strong>{{ g.user.name }}</strong>
+        <span>{{ g.user.email }}</span>
+      </div>
+      <form method="POST" action="{{ url_for('logout') }}">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+        <button class="btn btn-ghost" type="submit">Sign out</button>
+      </form>
+    </div>
+  </header>
+
+  <main class="page-content">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="flash-stack">
+          {% for category, message in messages %}
+            <div class="flash {{ category }}">{{ message }}</div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    {% block app_content %}{% endblock %}
+  </main>
+
+  {% include "chatbot_widget.html" %}
+</div>
+{% endblock %}

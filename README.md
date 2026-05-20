@@ -78,7 +78,7 @@ Here are verified test cases based on the training data. Use these to validate t
    **Expected:** Diabetes  
    **Recommended Medicine:** Metformin (500 mg); Glimepiride (2 mg)
 
-2. **Symptoms:** `difficulty breathing, wheezing, shortness of breath`  
+2. **Symptoms:** `itching, rash, swelling`  
    **Expected:** Asthma  
    **Recommended Medicine:** Salbutamol inhaler (100 mcg); Budesonide inhaler (200 mcg)
 
@@ -161,4 +161,4 @@ For questions or issues, please open an issue on the GitHub repository.
 
 ---
 
-**Remember: This tool is for educational purposes only. Seek professional medical advice for health concerns.** 
+**Remember: This tool is for educational purposes only. Seek professional medical advice for health concerns.**

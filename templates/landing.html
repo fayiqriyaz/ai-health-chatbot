@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+
+{% block title %}AI HealthCare Assist{% endblock %}
+
+{% block body %}
+<main class="landing-page">
+  <section class="landing-hero">
+    <header class="landing-nav" aria-label="Landing navigation">
+      <a class="brand-mark landing-brand" href="{{ url_for('home') }}">
+        <span class="mark-icon">+</span>
+        <span>AI HealthCare Assist</span>
+      </a>
+
+      <nav class="landing-links" aria-label="Account actions">
+        {% if g.user %}
+          <a href="{{ url_for('dashboard') }}">Dashboard</a>
+        {% else %}
+          <a href="{{ url_for('login') }}">Login</a>
+          <a class="landing-nav-cta" href="{{ url_for('signup') }}">Sign up</a>
+        {% endif %}
+      </nav>
+    </header>
+
+    <div class="landing-hero-content">
+      <p class="landing-kicker">AI symptom analysis and health guidance</p>
+      <h1>Understand symptoms with a safer healthcare chatbot workspace.</h1>
+      <p>
+        AI HealthCare Assist helps users enter symptoms, review model-supported
+        disease signals, compare analyzer opinions, and read clear clinical
+        safety guidance before taking any next step.
+      </p>
+
+      <div class="landing-actions">
+        {% if g.user %}
+          <a class="btn btn-primary compact-btn" href="{{ url_for('dashboard') }}">Open dashboard</a>
+          <a class="btn btn-glass compact-btn" href="{{ url_for('symptom_analysis') }}">Analyze symptoms</a>
+        {% else %}
+          <a class="btn btn-primary compact-btn" href="{{ url_for('signup') }}">Create account</a>
+          <a class="btn btn-glass compact-btn" href="{{ url_for('login') }}">Login</a>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="hero-dashboard-preview" aria-label="Project feature preview">
+      <div class="preview-topline">
+        <span>Model workspace</span>
+        <strong>Online</strong>
+      </div>
+      <div class="preview-grid">
+        <div>
+          <span>Analyzer models</span>
+          <strong>{{ model_count }}</strong>
+        </div>
+        <div>
+          <span>Returned matches</span>
+          <strong>Top 3</strong>
+        </div>
+        <div>
+          <span>Access</span>
+          <strong>Private</strong>
+        </div>
+      </div>
+      <div class="preview-chart" aria-hidden="true">
+        <span></span>
+      </div>
+    </div>
+  </section>
+
+  <section class="landing-features" aria-label="Project features">
+    <article>
+      <span>Symptom Analysis</span>
+      <h2>Predict possible conditions from patient-reported symptoms.</h2>
+      <p>Users can enter comma-separated symptoms and review ranked model signals with educational medicine notes.</p>
+    </article>
+
+    <article>
+      <span>Model Comparison</span>
+      <h2>Compare multiple machine learning opinions in one workflow.</h2>
+      <p>The dashboard shows the primary Random Forest output alongside Decision Tree, Logistic Regression, and Naive Bayes comparisons.</p>
+    </article>
+
+    <article>
+      <span>Safety First</span>
+      <h2>Keep clinical boundaries visible across the project.</h2>
+      <p>Disclaimers, emergency warnings, authentication, and focused screens help frame the tool as educational support.</p>
+    </article>
+  </section>
+</main>
+{% endblock %}

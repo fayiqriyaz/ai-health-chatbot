@@ -2,3 +2,6 @@ datasets/
 models/
 *.pkl
 *.csv
+instance/
+.env
+__pycache__/

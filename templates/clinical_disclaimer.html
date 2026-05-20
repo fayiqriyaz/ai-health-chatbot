@@ -1,0 +1,53 @@
+{% extends "app_layout.html" %}
+
+{% block title %}Clinical Disclaimer - AI HealthCare Assist{% endblock %}
+
+{% block app_content %}
+<header class="page-hero">
+  <div>
+    <div class="eyebrow">Clinical Disclaimer</div>
+    <h1>Use this as educational support, not medical advice</h1>
+    <p class="muted">AI output can be incomplete or wrong. A qualified clinician should make diagnosis and treatment decisions.</p>
+  </div>
+  <a class="btn btn-primary compact-btn" href="{{ url_for('symptom_analysis') }}">Back to analysis</a>
+</header>
+
+<section class="disclaimer-grid">
+  <article class="disclaimer-card urgent">
+    <span>Emergency care</span>
+    <h3>Do not wait for AI results in urgent situations</h3>
+    <p>Chest pain, severe shortness of breath, fainting, stroke-like symptoms, severe bleeding, or sudden weakness require immediate medical help.</p>
+  </article>
+
+  <article class="disclaimer-card">
+    <span>Model limitations</span>
+    <h3>Predictions depend on training data</h3>
+    <p>The analyzer only understands symptoms in its learned vocabulary. Missing, misspelled, or unusual symptoms may reduce accuracy.</p>
+  </article>
+
+  <article class="disclaimer-card">
+    <span>Medicine safety</span>
+    <h3>Recommendations are not prescriptions</h3>
+    <p>Medication suggestions should never be used for self-treatment. Allergies, age, pregnancy, interactions, and medical history matter.</p>
+  </article>
+
+  <article class="disclaimer-card">
+    <span>Focused screens</span>
+    <h3>Heart attack output is a risk proxy</h3>
+    <p>The current dataset has diabetes labels, but no heart attack diagnosis label. Cardiac screening is based on symptom-risk patterns only.</p>
+  </article>
+</section>
+
+<section class="panel dashboard-note">
+  <div class="panel-header">
+    <h2>Responsible-use checklist</h2>
+    <p class="muted">Keep these points visible when presenting the project.</p>
+  </div>
+  <div class="panel-body checklist-grid">
+    <div>Outputs are probability-style model signals, not certainty.</div>
+    <div>Medicine text is educational and must be reviewed by a clinician.</div>
+    <div>Emergency symptoms should lead to urgent care, not app usage.</div>
+    <div>Heart attack screening needs a real labeled dataset before diagnostic use.</div>
+  </div>
+</section>
+{% endblock %}
